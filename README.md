@@ -2,32 +2,26 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/dark-narrow.svg">
   <source media="(max-width: 600px)" srcset="assets/light-narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/dark-wide.svg">
-  <img src="assets/light-wide.svg" width="100%" alt="Franco Cerda. AI for physics and simulation. Informatics engineering and MSc student, USM, Chile.">
+  <img src="assets/light-wide.svg" width="100%" alt="Franco Cerda. AI and simulation for physics. Informatics engineering and MSc student, USM, Chile.">
 </picture>
 
-<details name="work">
-<summary><b>Chronos</b>: learn watchmaking in 3D</summary>
-<br>
-<img src="assets/chronos.webp" width="400" alt="Mechanical watch movement assembled in the Chronos simulator">
+### That shower is my thesis
 
-Assemble, oil and regulate watch movements in the browser. React, TypeScript, Three.js.
+A gamma ray hits the atmosphere and becomes a shower of particles. From its footprint on the ground, I reconstruct the energy the ray had, using simulated data and a physics-guided neural network, with the future SWGO observatory in mind. Master's thesis in progress. Python, PyTorch.
+
+Related code: [where to place the detectors](https://github.com/francocerda/Codigo-AMO), a multi-objective optimisation course project.
+
+### Also building
+
+**Chronos** is a 3D web simulator for learning watchmaking: assemble, oil and regulate movements based on real calibres. Personal project, in testing. React, TypeScript, Three.js.
+
+**[Biodex](https://biodex.cl)** identifies birds from a photo, offline. In its pilot at Parque Tricao, Chile, it recognises 55 species. Team project: I was the technical lead and worked on the app, the dashboard and the model. Flutter, PyTorch, TensorFlow Lite.
+
+<details>
+<summary>See Chronos and Biodex</summary>
+<br>
+<img src="assets/chronos.webp" width="400" alt="X-ray view of a mechanical movement in Chronos: golden gears, balance wheel and blue screws">
+<img src="assets/biodex.webp" width="225" alt="Biodex identifying a burrowing parrot from a photo">
 </details>
-
-<details name="work">
-<summary><b>Biodex</b>: identify birds offline</summary>
-<br>
-<img src="assets/biodex.webp" width="240" alt="Biodex identifying a burrowing parrot from a photo">
-
-Names a bird from a photo, on the phone, without internet. Team project, piloted at Parque Tricao, Chile. [biodex.cl](https://biodex.cl)
-</details>
-
-<details name="work">
-<summary><b>SWGO</b>: gamma-ray energy with AI</summary>
-<br>
-
-A gamma ray hits the atmosphere and becomes a shower of particles. My thesis estimates its energy with neural networks trained on simulations. Python, PyTorch.
-</details>
-
-<br>
 
 [Portfolio](https://francocerda.github.io) &nbsp; [LinkedIn](https://www.linkedin.com/in/franco-cerda-a21a85276/) &nbsp; [Email](mailto:franco.cerda@usm.cl)

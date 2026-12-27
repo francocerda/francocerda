@@ -1,6 +1,11 @@
-"""Genera la escena pixel del perfil: 2 temas x 2 anchos. Uso: python3 tools/build.py"""
+"""Genera la escena pixel del perfil: 2 temas x 2 anchos.
+Uso: uv run --with fonttools --with brotli tools/build.py (lee Mona Sans del repo del portafolio, al lado)"""
 import math, random
 from pathlib import Path
+from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.pens.transformPen import TransformPen
+from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
 
 OUT = Path(__file__).resolve().parent.parent / "assets"
 FONT = {
@@ -10,13 +15,15 @@ FONT = {
     "E": "11111 1.... 1.... 1111. 1.... 1.... 11111", "D": "1111. 1...1 1...1 1...1 1...1 1...1 1111.",
 }
 THEMES = {
-    "dark": dict(sky=["#0d1117", "#0f1826", "#122036"], hills=["#1b3358", "#152747", "#0f1d36"], house=["#2b4d80", "#24426f", "#1f3a63"],
-                 lit="#ffd27a", star="#5b7fb0", ray="#e6f1ff", part=["#a5d3ff", "#79c0ff", "#58a6ff", "#388bfd"],
-                 name=["#a5d3ff", "#58a6ff"], text="#e6edf3", muted="#9aa7b5", prompt="#79c0ff", line="#30363d"),
-    "light": dict(sky=["#ffffff", "#f1f7ff", "#e0eeff"], hills=["#b6d4fb", "#8fbcf5", "#6ba3ea"], house=["#d8e8ff", "#a9cbf8", "#87b5f1"],
-                  lit="#ffffff", star="#c3d8f2", ray="#0a3069", part=["#0a3069", "#0550ae", "#0969da", "#218bff"],
-                  name=["#0969da", "#0a3069"], text="#1f2328", muted="#59636e", prompt="#0969da", line="#d0d7de"),
+    "dark": dict(sky=["#050b1e", "#081330", "#0b1a3e"], hills=["#142a55", "#0f2147"], ground="#081029", tank="#2a3f6b", lit="#f0c674", ember="#8f7447",
+                 star="#5b7fb0", ray="#eaf1ff", part=["#cfe4ff", "#a9d6ff", "#79b4f5", "#5a96e0"], name=["#eaf1ff", "#a9d6ff"],
+                 text="#eaf1ff", muted="#a9b8d6", line="#1c2c50"),
+    "light": dict(sky=["#b9d7f6", "#cfe4fa", "#e3effc"], hills=["#c3d8ef", "#b2cbe7"], ground="#dbe8f6", tank="#9db7d8", lit="#d98200", ember="#e2b46a",
+                  star="#eef6ff", ray="#0b2a5c", part=["#0b2a5c", "#14488f", "#1f62b8", "#3a7fd6"], name=["#0b2a5c", "#14488f"],
+                  text="#0b1f45", muted="#3d5378", line="#b2cbe7"),
 }
+MONA = OUT.parent.parent / "francocerda.github.io/assets/fonts/mona-sans.woff2"
+FONTS = {}
 P = 6  # lado del pixel de la escena
 
 
@@ -35,91 +42,98 @@ def name(text, x, y, px, c):
     return "".join(out)
 
 
-def scene(W, H, c, cx, spread, lean, ground, quiet):
+def mona(text, x, y, size, fill, wght):
+    """Texto como contornos: GitHub no deja cargar la fuente dentro del SVG."""
+    if wght not in FONTS:
+        f = TTFont(MONA); axes = {t.axisTag: t.defaultValue for t in f["fvar"].axes}
+        FONTS[wght] = instantiateVariableFont(f, axes | {"wght": wght})
+    f = FONTS[wght]; gs, cmap, k = f.getGlyphSet(), f.getBestCmap(), size / f["head"].unitsPerEm
+    pen = SVGPathPen(gs, lambda v: f"{v:.1f}".rstrip("0").rstrip("."))
+    for ch in text:
+        g = cmap[ord(ch)]
+        gs[g].draw(TransformPen(pen, (k, 0, 0, -k, x, y))); x += gs[g].width * k
+    return f'<path fill="{fill}" shape-rendering="auto" d="{pen.getCommands()}"/>', x
+
+
+def scene(W, H, c, cx, spread, lean, hill, field, quiet):
+    """Cielo, cerros, suelo con detectores y la cascada delante. Todo en celdas de P."""
     rnd = random.Random(8)
     cols, rows = W // P, H // P
-    band = rows // 3
+    band = hill // 3
     out = [r(0, band * i * P, W, H, col) for i, col in enumerate(c["sky"])]
     for i in (1, 2):  # tramado entre franjas de cielo
         for dy, step in ((-4, 8), (-3, 4), (-2, 4), (-1, 2)):
             for x in range((dy % 2) * step // 2, cols, step):
                 out.append(r(x * P, (band * i + dy) * P, P, P, c["sky"][i]))
-    for _ in range(W // 24):
-        x, y = rnd.randrange(cols), rnd.randrange(1, int(rows * .62))
+    for _ in range(W // 20):
+        x, y = rnd.randrange(cols), rnd.randrange(1, hill - 4)
         if not (x * P < quiet[0] and y * P < quiet[1]):
             out.append(r(x * P, y * P, 2, 2, c["star"]))
-    top = [min(rows - 1, round(ground + 2.6 * math.sin(k / 13 + 1.2) + 1.5 * math.sin(k / 5.1) + .8 * math.sin(k / 2.3))) for k in range(cols + 1)]
+    for layer in range(2):
+        for k in range(cols + 1):
+            t = round(hill + layer * 3 + 2.4 * math.sin(k / 13 + 1.2 + layer * 2) + 1.2 * math.sin(k / 5.1 + layer))
+            out.append(r(k * P, t * P, P, H - t * P, c["hills"][layer]))
+    out.append(r(0, (field - 1) * P, W, H, c["ground"]))
     # cascada: un rayo entra y se divide; cada nivel aparece un paso despues
-    tips, seen = [(cx, 0.0)], set()
-    levels = []
-    y = 3
-    while y < rows:
-        now, nxt = [], []
-        for (x, v) in tips:
-            gx = round(x)
-            if 0 <= gx < cols and y < top[gx]:
-                if (gx, y) not in seen:
-                    seen.add((gx, y)); now.append(gx)
-                nxt.append((x + v + lean, v))
-        depth = (y - 3) / (ground - 3)
-        if y > 8 and depth < .8 and (y - 3) % 4 == 0:
+    tips, levels, hits, y = [(cx, 0.0)], [], [], 2
+    while y < field + 3:
+        now, nxt = sorted({round(x) for x, _ in tips if 0 <= round(x) < cols}), [(x + v + lean, v) for x, v in tips]
+        depth = (y - 2) / (field - 2)
+        if y > 8 and depth < .8 and (y - 2) % 5 == 0:
             split = []
             for (x, v) in nxt:
-                k = rnd.uniform(.03, .3) * spread
+                k = rnd.uniform(.04, .3) * spread
                 split += [(x, v * .8 - k), (x, v * .8 + k * rnd.uniform(.4, 1))]
             nxt = split if len(split) < 70 else nxt
-        levels.append((y, now)); tips = nxt; y += 1
-        if not tips: break
+        levels.append((y, now)); hits = now; tips = nxt; y += 1
     for i, (yy, xs) in enumerate(levels):
         depth = i / len(levels)
-        # se adelgaza con la profundidad: menos pixeles, como la cascada real que se frena
-        keep = [x for x in xs if (len(xs) < 5 or rnd.random() < .82 - .42 * depth) and not (x * P < quiet[0] and yy * P < quiet[1])]
+        keep = [x for x in xs if len(xs) < 5 or rnd.random() < .82 - .42 * depth]
         col = c["ray"] if yy < 9 else c["part"][min(3, int(depth * 4))]
         s = P - 1 if yy < 9 else P - 2
-        out.append(f'<g class="in" style="animation-delay:{700 + i * 38}ms">' + "".join(r(x * P, yy * P, s, s, col) for x in keep) + "</g>")
-    # cerros con casas
-    for layer in range(3):
-        for k in range(cols + 1):
-            t = min(rows, top[k] + layer * 3 + round(1.5 * math.sin(k / (6 - layer) + layer * 2)))
-            out.append(r(k * P, t * P, P, H - t * P, c["hills"][layer]))
-            if layer < 3 and k % 3 == layer % 3 and rnd.random() < .62 and t + 2 < rows:
-                hy = (t + rnd.choice([0, 1])) * P
-                out.append(r(k * P, hy, P * 2, P * 2, c["house"][layer]))
-                if rnd.random() < .5:
-                    out.append(r(k * P + 4, hy + 4, 3, 3, c["lit"]))
+        if yy < field:
+            out.append(f'<g class="in" style="animation-delay:{300 + i * 30}ms">' + "".join(r(x * P, yy * P, s, s, col) for x in keep) + "</g>")
+    # detectores: filas en perspectiva; se encienden desde donde cae la cascada
+    mid, wide = sum(hits) / len(hits) * P, max(60, (hits[-1] - hits[0]) * P * .62)
+    land, rings, yy, j = 300 + len(levels) * 30, {}, field * P, 0
+    while yy + 3 + j < H - 3:
+        w, h = 8 + j * 3, 3 + j
+        gap = w + 7 + j * 2
+        x = (W / 2 - (W // gap // 2 + 1) * gap) + (gap / 2 if j % 2 else 0)
+        while x < W:
+            out.append(r(round(x), yy, w, h, c["tank"]))
+            d = math.hypot((x + w / 2 - mid) / wide, (yy - field * P - (H - field * P) * .35) / (H - field * P) * .9)
+            if d < 1 and rnd.random() < 1.25 - d * .8:
+                rings.setdefault(int(d * 6), []).append(r(round(x), yy, w, h, c["lit"] if d < .55 else c["ember"]))
+            x += gap
+        yy += h + 6 + j; j += 1
+    for k, cells in sorted(rings.items()):
+        out.append(f'<g class="in" style="animation-delay:{land + k * 90}ms">{"".join(cells)}</g>')
     return "".join(out)
 
 
-ALT = "Franco Cerda. AI for physics and simulation. Informatics engineering and MSc student, USM, Chile."
-CSS = ('text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}'
-       ".in{animation:i .12s linear backwards}@keyframes i{0%,60%{opacity:0}}"
-       ".cur{animation:b 1s steps(1) 5}@keyframes b{50%{opacity:0}}"
-       "@media (prefers-reduced-motion:reduce){.in,.cur{animation:none}}")
+ALT = "Franco Cerda. AI and simulation for physics. Informatics engineering and MSc student, USM, Chile. A gamma ray becomes a shower of particles and lights up detectors on the ground."
+CSS = (".in{animation:i .16s linear backwards}@keyframes i{0%,60%{opacity:0}}"
+       "@media (prefers-reduced-motion:reduce){.in{animation:none}}")
 
 
 def build(theme, wide):
     c = THEMES[theme]
     if wide:
-        W, H = 840, 330
-        art = scene(W, H, c, cx=122, spread=1, lean=-.42, ground=43, quiet=(420, 240))
+        W, H = 840, 360
+        art = scene(W, H, c, cx=112, spread=.9, lean=-.24, hill=45, field=50, quiet=(440, 240))
         txt = name("FRANCO", 40, 40, 8, c) + name("CERDA", 40, 112, 8, c)
-        rows, fs, x, y = ["AI for physics and simulation", "Informatics engineering + MSc, USM Chile"], 16, 40, 206
+        lines = [("AI and simulation for physics", 21, 204, "text", 560), ("Informatics engineering and MSc student, USM Chile", 14.5, 229, "muted", 440)]
+        x = 40
     else:
-        W, H = 420, 480
-        art = scene(W, H, c, cx=64, spread=.42, lean=-.3, ground=66, quiet=(326, 240))
+        W, H = 420, 510
+        art = scene(W, H, c, cx=64, spread=.42, lean=-.06, hill=62, field=70, quiet=(330, 300))
         txt = name("FRANCO", 28, 32, 8, c) + name("CERDA", 28, 104, 8, c)
-        rows, fs, x, y = ["AI for physics", "and simulation"], 19, 28, 202
-    txt += (f'<text x="{x}" y="{y}" font-size="{fs}" fill="{c["text"]}">' +
-            f'<tspan fill="{c["prompt"]}">$</tspan> {rows[0]}</text>')
-    y2 = y + round(fs * 1.6)
-    cw = fs * .602
-    if wide:
-        txt += f'<text x="{x}" y="{y2}" font-size="{fs - 2}" fill="{c["muted"]}">{rows[1]}</text>'
-        curx, cury = x + cw * (len(rows[0]) + 2.6), y
-    else:
-        txt += f'<text x="{x + cw * 2:.0f}" y="{y2}" font-size="{fs}" fill="{c["text"]}">{rows[1]}</text>'
-        curx, cury = x + cw * (len(rows[1]) + 2.6), y2
-    txt += f'<rect class="cur" x="{curx:.0f}" y="{cury - fs * .82:.0f}" width="{cw:.0f}" height="{fs}" fill="{c["prompt"]}"/>'
+        lines = [("AI and simulation", 23, 206, "text", 560), ("for physics", 23, 234, "text", 560),
+                 ("Informatics engineering", 16.5, 268, "muted", 460), ("and MSc student, USM Chile", 16.5, 290, "muted", 460)]
+        x = 28
+    for t, size, y, col, wght in lines:
+        txt += mona(t, x, y, size, c[col], wght)[0]
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{ALT}" shape-rendering="crispEdges">'
            f'<style>{CSS}</style><clipPath id="c"><rect width="{W}" height="{H}" rx="6"/></clipPath><g clip-path="url(#c)">{art}</g>{txt}'
            f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="6" fill="none" stroke="{c["line"]}" shape-rendering="auto"/></svg>')
