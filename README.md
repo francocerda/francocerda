@@ -8,7 +8,7 @@
 <details name="work">
 <summary><b>Chronos</b>: learn watchmaking in 3D</summary>
 <br>
-<img src="assets/chronos.webp" width="480" alt="Mechanical watch movement assembled in the Chronos simulator">
+<img src="assets/chronos.webp" width="400" alt="Mechanical watch movement assembled in the Chronos simulator">
 
 Assemble, oil and regulate watch movements in the browser. React, TypeScript, Three.js.
 </details>
@@ -16,16 +16,16 @@ Assemble, oil and regulate watch movements in the browser. React, TypeScript, Th
 <details name="work">
 <summary><b>Biodex</b>: identify birds offline</summary>
 <br>
-<img src="assets/biodex.webp" width="220" alt="Biodex identifying a burrowing parrot from a photo">
+<img src="assets/biodex.webp" width="240" alt="Biodex identifying a burrowing parrot from a photo">
 
-Point, shoot, and the phone names the bird. Team project, piloted at Parque Tricao, Chile. [biodex.cl](https://biodex.cl)
+Names a bird from a photo, on the phone, without internet. Team project, piloted at Parque Tricao, Chile. [biodex.cl](https://biodex.cl)
 </details>
 
 <details name="work">
-<summary><b>SWGO</b>: measure gamma rays from the ground</summary>
+<summary><b>SWGO</b>: gamma-ray energy with AI</summary>
 <br>
 
-The shower in the picture above is my thesis: neural networks that estimate the energy of the gamma ray that started it, trained on simulations. Python, PyTorch.
+A gamma ray hits the atmosphere and becomes a shower of particles. My thesis estimates its energy with neural networks trained on simulations. Python, PyTorch.
 </details>
 
 <br>
