@@ -33,11 +33,11 @@ def r(x, y, w, h, fill, extra=""):
 
 def name(text, x, y, px, c):
     out = []
-    for i, ch in enumerate(text):
+    for ch in text:
         cells = "".join(
             r(x + k * px, y + j * px, px - 1, px - 1, c["name"][j > 3])
             for j, row in enumerate(FONT[ch].split()) for k, v in enumerate(row) if v == "1")
-        out.append(f'<g class="in" style="animation-delay:{i * 60}ms">{cells}</g>')
+        out.append(cells)
         x += 6 * px
     return "".join(out)
 
@@ -113,7 +113,7 @@ def scene(W, H, c, cx, spread, lean, hill, field, quiet):
 
 
 ALT = "Franco Cerda. AI and simulation for physics. Informatics engineering and MSc student, USM, Chile. A gamma ray becomes a shower of particles and lights up detectors on the ground."
-CSS = (".in{animation:i .16s linear backwards}@keyframes i{0%,60%{opacity:0}}"
+CSS = (".in{animation:i .16s linear backwards}@keyframes i{0%,60%{opacity:.22}}"
        "@media (prefers-reduced-motion:reduce){.in{animation:none}}")
 
 
